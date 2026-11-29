@@ -329,7 +329,7 @@ footer{padding:clamp(48px,7vw,88px) var(--px) calc(clamp(48px,7vw,88px) + env(sa
 const CFG = {
   email: "wedding.ar31@gmail.com",   // reçoit les questions des invités (et sert de secours si l’envoi automatique échoue)
   gform: "https://docs.google.com/forms/d/e/1FAIpQLScmF61gyp96n8THpVIJ33BzBeVrkGiqe7wULUAZhM6xxPPFbw/formResponse",
-  msgEntry: "",   // identifiant de la question Message du Google Form (ex. "entry.123456789")
+  msgEntry: "entry.141546438",   // identifiant de la question Message du Google Form (ex. "entry.123456789")
   endpoint: "https://formsubmit.co/ajax/wedding.ar31@gmail.com"   // chaque réponse RSVP est envoyée par e-mail à cette adresse (service FormSubmit)
 };
 
@@ -383,9 +383,11 @@ f.addEventListener("submit", async e => {
   };
   if (!CFG.endpoint) return mailFallback();
   try{
-    sendToGoogle({
-      "entry.949488468": d.prenom.trim(), "entry.1278349562": d.nom.trim(), "entry.289649960": d.presence,
-      "entry.1910741159": d.hebergement || "Non concerné", "entry.1508146595": d.brunch || "Non concerné"});
+    const gf = {"entry.949488468": d.prenom.trim(), "entry.1278349562": d.nom.trim(),
+      "entry.289649960": d.presence === "Oui" ? "Oui, avec joie !" : "Non, hélas"};
+    if (d.hebergement) gf["entry.1910741159"] = d.hebergement;
+    if (d.brunch) gf["entry.1508146595"] = d.brunch;
+    sendToGoogle(gf);
     const r = await fetch(CFG.endpoint, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"},
       body: JSON.stringify({"Prénom": d.prenom.trim(), "Nom": d.nom.trim(), "Présence": d.presence, "Hébergement": d.hebergement || "Non concerné", "Brunch": d.brunch || "Non concerné", "Message": d.message?.trim() || "—",
         "_subject": `RSVP mariage : ${d.prenom.trim()} ${d.nom.trim()} (${d.presence})`, "_template": "table", "_captcha": "false"})});
