@@ -352,7 +352,6 @@ document.querySelectorAll(".mail").forEach(a => { a.textContent = CFG.email; a.h
 function sendToGoogle(fields){
   try{
     if(CFG.msgEntry) fields[CFG.msgEntry] = (document.getElementById("msg").value || "").trim() || "—";
-    fields.fvv = "1"; fields.pageHistory = "0"; fields.fbzx = String(Date.now());
     let fr = document.getElementById("gfr");
     if(!fr){ fr = document.createElement("iframe"); fr.name = fr.id = "gfr"; fr.style.display = "none"; document.body.appendChild(fr); }
     const fm = document.createElement("form");
