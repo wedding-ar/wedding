@@ -329,6 +329,7 @@ footer{padding:clamp(48px,7vw,88px) var(--px) calc(clamp(48px,7vw,88px) + env(sa
 const CFG = {
   email: "wedding.ar31@gmail.com",   // reçoit les questions des invités (et sert de secours si l’envoi automatique échoue)
   gform: "https://docs.google.com/forms/d/e/1FAIpQLScmF61gyp96n8THpVIJ33BzBeVrkGiqe7wULUAZhM6xxPPFbw/formResponse",
+  msgEntry: "",   // identifiant de la question Message du Google Form (ex. "entry.123456789")
   endpoint: "https://formsubmit.co/ajax/wedding.ar31@gmail.com"   // chaque réponse RSVP est envoyée par e-mail à cette adresse (service FormSubmit)
 };
 
@@ -346,6 +347,20 @@ tick(); setInterval(tick, 3600000);
 
 /* Contact */
 document.querySelectorAll(".mail").forEach(a => { a.textContent = CFG.email; a.href = "mailto:" + CFG.email; });
+
+/* Envoi vers Google Forms (formulaire caché + iframe, comme un vrai navigateur) */
+function sendToGoogle(fields){
+  try{
+    if(CFG.msgEntry) fields[CFG.msgEntry] = (document.getElementById("msg").value || "").trim() || "—";
+    fields.fvv = "1"; fields.pageHistory = "0"; fields.fbzx = String(Date.now());
+    let fr = document.getElementById("gfr");
+    if(!fr){ fr = document.createElement("iframe"); fr.name = fr.id = "gfr"; fr.style.display = "none"; document.body.appendChild(fr); }
+    const fm = document.createElement("form");
+    fm.method = "POST"; fm.action = CFG.gform; fm.target = "gfr"; fm.style.display = "none"; fm.acceptCharset = "UTF-8";
+    for(const k in fields){ const i = document.createElement("input"); i.type = "hidden"; i.name = k; i.value = fields[k]; fm.appendChild(i); }
+    document.body.appendChild(fm); fm.submit(); setTimeout(() => fm.remove(), 3000);
+  }catch(_){}
+}
 
 /* RSVP */
 const hb = document.getElementById("hb"), br = document.getElementById("br");
@@ -369,9 +384,9 @@ f.addEventListener("submit", async e => {
   };
   if (!CFG.endpoint) return mailFallback();
   try{
-    fetch(CFG.gform, {method:"POST", mode:"no-cors", body:new URLSearchParams({
+    sendToGoogle({
       "entry.949488468": d.prenom.trim(), "entry.1278349562": d.nom.trim(), "entry.289649960": d.presence,
-      "entry.1910741159": d.hebergement || "Non concerné", "entry.1508146595": d.brunch || "Non concerné"})}).catch(()=>{});
+      "entry.1910741159": d.hebergement || "Non concerné", "entry.1508146595": d.brunch || "Non concerné"});
     const r = await fetch(CFG.endpoint, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"},
       body: JSON.stringify({"Prénom": d.prenom.trim(), "Nom": d.nom.trim(), "Présence": d.presence, "Hébergement": d.hebergement || "Non concerné", "Brunch": d.brunch || "Non concerné", "Message": d.message?.trim() || "—",
         "_subject": `RSVP mariage : ${d.prenom.trim()} ${d.nom.trim()} (${d.presence})`, "_template": "table", "_captcha": "false"})});
