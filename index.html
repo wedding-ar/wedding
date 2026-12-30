@@ -352,25 +352,17 @@ const sb = f.querySelector("button[type=submit]"); sb.disabled = true; setTimeou
 const thanks = d.presence === "Oui"
 ? "Merci " + d.prenom.trim() + ", nous avons hâte de vous retrouver !"
 : "Merci " + d.prenom.trim() + ", vous nous manquerez. À très vite !";
-const mailFallback = () => {
-const body = `Prénom : ${d.prenom}\nNom : ${d.nom}\nPrésence : ${d.presence}\nHébergement : ${d.hebergement||"—"}\nBrunch : ${d.brunch||"—"}\nMessage : ${d.message||"—"}`;
-location.href = `mailto:${CFG.email}?subject=${encodeURIComponent("RSVP mariage — "+d.prenom+" "+d.nom)}&body=${encodeURIComponent(body)}`;
-ok.textContent = thanks + " (Votre messagerie s’ouvre pour finaliser l’envoi.)"; ok.style.display = "block";
-};
-if (!CFG.endpoint) return mailFallback();
 try{
 const gf = {"entry.949488468": d.prenom.trim(), "entry.1278349562": d.nom.trim(),
 "entry.289649960": d.presence === "Oui" ? "Oui, avec joie !" : "Non, hélas"};
 if (d.hebergement) gf["entry.1910741159"] = d.hebergement;
 if (d.brunch) gf["entry.1508146595"] = d.brunch;
 console.log("version-gform-v5", gf); sendToGoogle(gf);
-const r = await fetch(CFG.endpoint, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"},
+await fetch(CFG.endpoint, {method:"POST", headers:{"Content-Type":"application/json","Accept":"application/json"},
 body: JSON.stringify({"Prénom": d.prenom.trim(), "Nom": d.nom.trim(), "Présence": d.presence, "Hébergement": d.hebergement || "Non concerné", "Brunch": d.brunch || "Non concerné", "Message": d.message?.trim() || "—",
 "_subject": `RSVP mariage : ${d.prenom.trim()} ${d.nom.trim()} (${d.presence})`, "_template": "table", "_captcha": "false"})});
-const j = await r.json().catch(() => ({}));
-if (!r.ok || j.success === false || j.success === "false") throw 0;
+}catch(_){}
 ok.textContent = thanks; ok.style.display = "block"; f.reset(); hb.hidden = br.hidden = true;
-}catch(_){ mailFallback(); }
 });
 /* Diaporama : changement toutes les 2 secondes (en pause hors écran) */
 const sl = [...document.querySelectorAll(".sl")], dots = document.getElementById("dots"), pp = document.getElementById("pp"), show = document.getElementById("show");
